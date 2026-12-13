@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Açaí do Vale • Cardápio Digital</title>
+<style>
+  :root {
+    --primary: #5a189a;
+    --secondary: #9d4edd;
+    --accent: #ff9e00;
+    --bg: #f3eff5;
+    --dark: #240046;
+    --gray: #6c757d;
+    --success: #25d366;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
+  body { background-color: #e2dce8; display: flex; justify-content: center; }
+  .app-container {
+    width: 100%; max-width: 450px; background: var(--bg); min-height: 100vh;
+    display: flex; flex-direction: column; box-shadow: 0 0 25px rgba(0,0,0,0.12);
+  }
+  header {
+    background: linear-gradient(135deg, var(--dark), var(--primary));
+    color: white; padding: 28px 20px 22px; text-align: center;
+    border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
+  }
+  header .badge {
+    background: var(--accent); color: var(--dark); font-weight: 800;
+    font-size: 0.7rem; padding: 4px 10px; border-radius: 20px; text-transform: uppercase;
+    display: inline-block; margin-bottom: 8px;
+  }
+  header h1 { font-size: 1.6rem; margin-bottom: 4px; }
+  header p { font-size: 0.85rem; opacity: 0.9; }
+  .categories {
+    display: flex; gap: 8px; padding: 14px 16px; overflow-x: auto;
+    position: sticky; top: 0; background: var(--bg); z-index: 10;
+  }
+  .categories::-webkit-scrollbar { display: none; }
+  .cat-btn {
+    background: white; border: 1px solid #d8cde3; padding: 8px 16px; border-radius: 20px;
+    font-size: 0.85rem; font-weight: 600; color: var(--dark); cursor: pointer; white-space: nowrap;
+    transition: 0.2s;
+  }
+  .cat-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .menu-list { padding: 4px 16px 24px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .item-card {
+    background: white; border-radius: 16px; padding: 14px;
+    box-shadow: 0 3px 10px rgba(36, 0, 70, 0.06);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .item-info h3 { font-size: 1rem; color: var(--dark); margin-bottom: 4px; }
+  .item-info p { font-size: 0.8rem; color: var(--gray); line-height: 1.35; margin-bottom: 8px; }
+  .item-price { font-weight: 800; color: var(--primary); font-size: 1rem; }
+  .qty-controls { display: flex; align-items: center; gap: 8px; }
+  .btn-circle {
+    background: var(--primary); color: white; border: none; width: 32px; height: 32px;
+    border-radius: 50%; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn-minus { background: #e9ecef; color: var(--dark); }
+  .qty-num { font-weight: 700; font-size: 0.95rem; min-width: 16px; text-align: center; }
+  .cart-bar {
+    background: white; padding: 14px 18px; border-top: 1px solid #e0d6eb;
+    display: flex; justify-content: space-between; align-items: center;
+    position: sticky; bottom: 0; box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+  }
+  .cart-total { font-size: 0.85rem; color: var(--gray); }
+  .cart-total strong { font-size: 1.15rem; color: var(--dark); display: block; }
+  .checkout-btn {
+    background: var(--primary); color: white; border: none; padding: 12px 20px;
+    border-radius: 12px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+  }
+  .checkout-btn:disabled { background: #ccc; cursor: not-allowed; }
+  /* Modal Finalizar Pedido */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    justify-content: center; align-items: flex-end; z-index: 100;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: white; width: 100%; max-width: 450px; border-top-left-radius: 24px;
+    border-top-right-radius: 24px; padding: 22px 20px; max-height: 90vh; overflow-y: auto;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .modal-header h2 { font-size: 1.2rem; color: var(--dark); }
+  .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--gray); }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--dark); margin-bottom: 4px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 12px; border: 1px solid #d0c4df; border-radius: 10px; font-size: 0.9rem;
+  }
+  .summary-box {
+    background: var(--bg); padding: 12px; border-radius: 12px; margin-bottom: 16px; font-size: 0.85rem;
+  }
+  .whatsapp-send {
+    width: 100%; background: var(--success); color: white; border: none; padding: 14px;
+    border-radius: 12px; font-weight: 800; font-size: 1rem; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <span class="badge">Aberto Agora • Delivery</span>
+    <h1>Açaí do Vale</h1>
+    <p>O melhor açaí cremoso da cidade • Entrega rápida</p>
+  </header>
+
+  <div class="categories">
+    <button class="cat-btn active" onclick="filterCat('todos', this)">Todos</button>
+    <button class="cat-btn" onclick="filterCat('copos', this)">Copos Prontos</button>
+    <button class="cat-btn" onclick="filterCat('monte', this)">Monte o Seu</button>
+    <button class="cat-btn" onclick="filterCat('barcas', this)">Barcas</button>
+    <button class="cat-btn" onclick="filterCat('bebidas', this)">Bebidas</button>
+  </div>
+
+  <div class="menu-list" id="menu-list"></div>
+
+  <div class="cart-bar">
+    <div class="cart-total">
+      Total (<span id="cart-count">0</span> itens)
+      <strong id="cart-price">R$ 0,00</strong>
+    </div>
+    <button class="checkout-btn" id="checkout-btn" disabled onclick="openModal()">Revisar Pedido</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Finalizar Pedido</h2>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="summary-box" id="order-summary"></div>
+    <div class="form-group">
+      <label>Seu Nome</label>
+      <input type="text" id="client-name" placeholder="Ex: João Silva">
+    </div>
+    <div class="form-group">
+      <label>Endereço de Entrega (ou Retirada)</label>
+      <input type="text" id="client-address" placeholder="Rua, número e bairro">
+    </div>
+    <div class="form-group">
+      <label>Forma de Pagamento</label>
+      <select id="client-payment">
+        <option value="Pix">Pix</option>
+        <option value="Cartão de Crédito/Débito">Cartão (levar maquininha)</option>
+        <option value="Dinheiro">Dinheiro</option>
+      </select>
+    </div>
+    <button class="whatsapp-send" onclick="sendWhatsApp()">Enviar Pedido no WhatsApp</button>
+  </div>
+</div>
+
+<script>
+  const whatsappNumber = "5531999999999";
+
+  const items = [
+    { id: 1, cat: 'copos', name: 'Copo Tradicional 300ml', desc: 'Açaí puro batido na hora, leite em pó, leite condensado e banana.', price: 14.00 },
+    { id: 2, cat: 'copos', name: 'Copo Ninho com Nutella 500ml', desc: 'Camadas generosas de creme de Ninho, Nutella original, morango e açaí.', price: 22.90 },
+    { id: 3, cat: 'copos', name: 'Copo Paçoca Crocante 500ml', desc: 'Açaí cremoso, paçoca triturada, amendoim, granola e mel.', price: 18.50 },
+    { id: 4, cat: 'monte', name: 'Açaí 400ml + 4 Adicionais', desc: 'Escolha até 4 acompanhamentos grátis (informe nas observações do WhatsApp).', price: 17.00 },
+    { id: 5, cat: 'monte', name: 'Açaí 700ml + 5 Adicionais', desc: 'Tamanho família! Escolha até 5 acompanhamentos e 2 caldas.', price: 25.00 },
+    { id: 6, cat: 'barcas', name: 'Barca Casal 1 Litro', desc: '1L de açaí, morango, kiwi, banana, KitKat, Bis, leite Ninho e Nutella.', price: 42.00 },
+    { id: 7, cat: 'bebidas', name: 'Água Mineral sem Gás 500ml', desc: 'Garrafa bem gelada.', price: 3.50 },
+    { id: 8, cat: 'bebidas', name: 'Creme de Cupuaçu 300ml', desc: 'Creme artesanal de cupuaçu batido.', price: 15.00 }
+  ];
+
+  let cart = {};
+  let currentFilter = 'todos';
+
+  function renderMenu() {
+    const list = document.getElementById('menu-list');
+    list.innerHTML = '';
+    const filtered = currentFilter === 'todos' ? items : items.filter(i => i.cat === currentFilter);
+    filtered.forEach(item => {
+      const qty = cart[item.id] || 0;
+      list.innerHTML += `
+        <div class="item-card">
+          <div class="item-info">
+            <h3>${item.name}</h3>
+            <p>${item.desc}</p>
+            <div class="item-price">R$ ${item.price.toFixed(2).replace('.', ',')}</div>
+          </div>
+          <div class="qty-controls">
+            ${qty > 0 ? `<button class="btn-circle btn-minus" onclick="changeQty(${item.id}, -1)">-</button><span class="qty-num">${qty}</span>` : ''}
+            <button class="btn-circle" onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  function filterCat(cat, btn) {
+    currentFilter = cat;
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderMenu();
+  }
+
+  function changeQty(id, delta) {
+    cart[id] = (cart[id] || 0) + delta;
+    if (cart[id] <= 0) delete cart[id];
+    renderMenu();
+    updateCartBar();
+  }
+
+  function updateCartBar() {
+    let count = 0;
+    let total = 0;
+    for (const [id, qty] of Object.entries(cart)) {
+      const item = items.find(i => i.id == id);
+      count += qty;
+      total += item.price * qty;
+    }
+    document.getElementById('cart-count').innerText = count;
+    document.getElementById('cart-price').innerText = `R$ ${total.toFixed(2).replace('.', ',')}`;
+    document.getElementById('checkout-btn').disabled = count === 0;
+  }
+
+  function openModal() {
+    let html = '<strong>Resumo do Pedido:</strong><br><br>';
+    let total = 0;
+    for (const [id, qty] of Object.entries(cart)) {
+      const item = items.find(i => i.id == id);
+
+    
